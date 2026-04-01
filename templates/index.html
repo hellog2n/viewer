@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Video Comparison Viewer</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: #f5f7fb;
+      color: #222;
+    }
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      background: white;
+      border-bottom: 1px solid #e5e7eb;
+      padding: 14px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+    .topbar h1 {
+      margin: 0 16px 0 0;
+      font-size: 20px;
+    }
+    .topbar input {
+      padding: 10px 12px;
+      min-width: 280px;
+      border: 1px solid #d1d5db;
+      border-radius: 8px;
+      font-size: 14px;
+    }
+    .topbar .count {
+      color: #6b7280;
+      font-size: 14px;
+    }
+    .container { padding: 20px; }
+    .item-card {
+      background: white;
+      border-radius: 14px;
+      box-shadow: 0 4px 18px rgba(0,0,0,0.06);
+      padding: 18px;
+      margin-bottom: 22px;
+    }
+    .meta-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      margin-bottom: 16px;
+    }
+    .meta-box {
+      background: #f8fafc;
+      border: 1px solid #e5e7eb;
+      border-radius: 10px;
+      padding: 12px;
+    }
+    .meta-box h3 {
+      margin: 0 0 8px;
+      font-size: 14px;
+      color: #374151;
+    }
+    .meta-row {
+      margin: 6px 0;
+      line-height: 1.45;
+      font-size: 14px;
+      word-break: break-word;
+    }
+    .prompt-box {
+      margin-top: 8px;
+      background: #ffffff;
+      border: 1px solid #dbe4f0;
+      border-left: 4px solid #2563eb;
+      border-radius: 8px;
+      padding: 12px;
+      white-space: pre-wrap;
+      word-break: break-word;
+      line-height: 1.5;
+    }
+    .video-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(240px, 1fr));
+      gap: 14px;
+    }
+    .video-box {
+      background: #f8fafc;
+      border: 1px solid #e5e7eb;
+      border-radius: 12px;
+      padding: 10px;
+    }
+    .video-title {
+      font-weight: 700;
+      margin-bottom: 8px;
+      text-align: center;
+      color: #111827;
+    }
+    .video-shell {
+      width: 100%;
+      min-height: 180px;
+      border-radius: 8px;
+      background: #000;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    video {
+      width: 100%;
+      border-radius: 8px;
+      background: #000;
+      display: block;
+    }
+    .placeholder {
+      width: 100%;
+      min-height: 180px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      color: #cbd5e1;
+      padding: 16px;
+      line-height: 1.5;
+      background: linear-gradient(135deg, #111827, #1f2937);
+    }
+    .missing {
+      min-height: 160px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 8px;
+      background: #eef2f7;
+      color: #6b7280;
+      font-size: 14px;
+      text-align: center;
+      padding: 12px;
+    }
+    .video-actions {
+      display: flex;
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .video-actions button,
+    .mel-actions button {
+      flex: 1;
+      border: 1px solid #cbd5e1;
+      background: white;
+      color: #111827;
+      padding: 9px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 600;
+    }
+    .video-actions button:hover,
+    .mel-actions button:hover {
+      background: #eff6ff;
+    }
+    .video-actions button:disabled,
+    .mel-actions button:disabled {
+      cursor: default;
+      opacity: 0.55;
+      background: #f8fafc;
+    }
+    .hint {
+      margin-top: 8px;
+      color: #64748b;
+      font-size: 12px;
+      text-align: center;
+      word-break: break-word;
+    }
+    .tag {
+      display: inline-block;
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 12px;
+      background: #e5efff;
+      color: #1d4ed8;
+      margin-right: 6px;
+      margin-bottom: 6px;
+    }
+    .mel-section {
+      margin-top: 10px;
+      border-top: 1px solid #e5e7eb;
+      padding-top: 10px;
+    }
+    .mel-actions {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    .mel-box {
+      background: white;
+      border: 1px solid #dbe4f0;
+      border-radius: 8px;
+      padding: 8px;
+    }
+    .mel-placeholder,
+    .mel-error {
+      font-size: 12px;
+      color: #64748b;
+      text-align: center;
+      padding: 10px 6px;
+      line-height: 1.45;
+    }
+    .mel-error {
+      color: #b91c1c;
+    }
+    .mel-img {
+      width: 100%;
+      display: none;
+      border-radius: 6px;
+      background: #fff;
+    }
+    @media (max-width: 1200px) {
+      .video-grid { grid-template-columns: repeat(2, minmax(220px, 1fr)); }
+    }
+    @media (max-width: 800px) {
+      .meta-grid { grid-template-columns: 1fr; }
+      .video-grid { grid-template-columns: 1fr; }
+      .topbar input { min-width: 200px; width: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <h1>Video Comparison Viewer</h1>
+    <input id="searchInput" type="text" placeholder="파일명, YouTube ID, label, prompt 검색" />
+    <span class="count" id="itemCount">검색어를 입력하면 결과가 표시됩니다.</span>
+  </div>
+
+  <div class="container">
+    <div id="itemContainer"></div>
+  </div>
+
+  <script>
+    const modelOrder = {{ model_order | tojson }};
+    const modelDisplay = {{ model_display | tojson }};
+
+    let allItems = [];
+
+    function escapeHtml(text) {
+      if (text === null || text === undefined) return "";
+      return String(text)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;");
+    }
+
+    function getVideoUrl(model, filename) {
+      return `/video/${encodeURIComponent(model)}/${encodeURIComponent(filename)}`;
+    }
+
+    function getMelUrl(model, filename) {
+      return `/mel/${encodeURIComponent(model)}/${encodeURIComponent(filename)}`;
+    }
+
+    function buildVideoBox(item, model, itemIndex) {
+      const title = escapeHtml(modelDisplay[model] || model);
+      const actualFilename = item.resolved_files ? item.resolved_files[model] : null;
+
+      if (!item.available[model] || !actualFilename) {
+        return `
+          <div class="video-box">
+            <div class="video-title">${title}</div>
+            <div class="missing">해당 모델 영상 없음</div>
+          </div>
+        `;
+      }
+
+      const boxId = `video-box-${itemIndex}-${model}`;
+      const videoId = `video-${itemIndex}-${model}`;
+      const videoSrc = getVideoUrl(model, actualFilename);
+      const melSrc = getMelUrl(model, actualFilename);
+
+      return `
+        <div class="video-box" id="${boxId}" data-video-src="${escapeHtml(videoSrc)}" data-mel-src="${escapeHtml(melSrc)}">
+          <div class="video-title">${title}</div>
+          <div class="hint">파일명: ${escapeHtml(actualFilename)}</div>
+          <div class="video-shell">
+            <div class="placeholder">재생 버튼을 누를 때만<br>이 비디오를 불러옵니다.</div>
+            <video id="${videoId}" controls preload="none" style="display:none;"></video>
+          </div>
+          <div class="video-actions">
+            <button type="button" onclick="loadVideo('${boxId}')">불러오기</button>
+            <button type="button" onclick="unloadVideo('${boxId}')">내리기</button>
+          </div>
+          <div class="hint">초기 로딩 시에는 영상 파일을 요청하지 않습니다.</div>
+
+          <div class="mel-section">
+            <div class="mel-actions">
+              <button type="button" onclick="toggleMel('${boxId}')">Mel 보기</button>
+            </div>
+            <div class="mel-box" hidden>
+              <div class="mel-placeholder">같은 샘플에서 가장 짧은 비디오 길이에 맞춰 Mel을 만듭니다.</div>
+              <img class="mel-img" alt="Mel spectrogram">
+              <div class="mel-error" hidden>Mel spectrogram을 불러오지 못했습니다.</div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function buildItemCard(item, itemIndex) {
+      const tags = [
+        item.category ? `<span class="tag">Category: ${escapeHtml(item.category)}</span>` : "",
+        item.sub_type ? `<span class="tag">Subtype: ${escapeHtml(item.sub_type)}</span>` : "",
+        item.timestamp ? `<span class="tag">Timestamp: ${escapeHtml(item.timestamp)}</span>` : "",
+        item.audio_label ? `<span class="tag">Audio label: ${escapeHtml(item.audio_label)}</span>` : "",
+      ].join("");
+
+      return `
+        <div class="item-card">
+          <div class="meta-grid">
+            <div class="meta-box">
+              <h3>Basic Info</h3>
+              <div class="meta-row"><strong>Base Filename:</strong> ${escapeHtml(item.name)}</div>
+              <div class="meta-row"><strong>Sample Key:</strong> ${escapeHtml(item.match_key || "-")}</div>
+              <div class="meta-row"><strong>Clip Key:</strong> ${escapeHtml(item.clip_key || "-")}</div>
+              <div class="meta-row"><strong>YouTube ID:</strong> ${escapeHtml(item.youtube_id || "-")}</div>
+              <div class="meta-row"><strong>CSV Label:</strong> ${escapeHtml(item.label || "-")}</div>
+              <div class="meta-row">${tags || ""}</div>
+            </div>
+            <div class="meta-box">
+              <h3>Target Prompt</h3>
+              <div class="prompt-box">${escapeHtml(item.target_prompt || "Target prompt 없음")}</div>
+            </div>
+          </div>
+
+          <div class="meta-grid">
+            <div class="meta-box">
+              <h3>Source Description</h3>
+              <div class="prompt-box">${escapeHtml(item.source_description || "-")}</div>
+            </div>
+            <div class="meta-box">
+              <h3>Edit Summary</h3>
+              <div class="meta-row"><strong>What Changes:</strong></div>
+              <div class="prompt-box">${escapeHtml(item.what_changes || "-")}</div>
+              <div class="meta-row" style="margin-top:10px;"><strong>What Preserved:</strong></div>
+              <div class="prompt-box">${escapeHtml(item.what_preserved || "-")}</div>
+            </div>
+          </div>
+
+          <div class="video-grid">
+            ${modelOrder.map(model => buildVideoBox(item, model, itemIndex)).join("")}
+          </div>
+        </div>
+      `;
+    }
+
+    function loadVideo(boxId) {
+      const box = document.getElementById(boxId);
+      if (!box) return;
+
+      const video = box.querySelector('video');
+      const placeholder = box.querySelector('.placeholder');
+      const buttons = box.querySelectorAll('.video-actions button');
+      const src = box.dataset.videoSrc;
+
+      if (!video || !src) return;
+
+      if (!video.src) {
+        video.src = src;
+        video.load();
+      }
+
+      if (placeholder) placeholder.style.display = 'none';
+      video.style.display = 'block';
+
+      if (buttons[0]) buttons[0].disabled = true;
+      if (buttons[1]) buttons[1].disabled = false;
+    }
+
+    function unloadVideo(boxId) {
+      const box = document.getElementById(boxId);
+      if (!box) return;
+
+      const video = box.querySelector('video');
+      const placeholder = box.querySelector('.placeholder');
+      const buttons = box.querySelectorAll('.video-actions button');
+
+      if (!video) return;
+
+      video.pause();
+      video.removeAttribute('src');
+      video.load();
+      video.style.display = 'none';
+
+      if (placeholder) placeholder.style.display = 'flex';
+      if (buttons[0]) buttons[0].disabled = false;
+      if (buttons[1]) buttons[1].disabled = true;
+    }
+
+    function toggleMel(boxId) {
+      const box = document.getElementById(boxId);
+      if (!box) return;
+
+      const melSrc = box.dataset.melSrc;
+      const melBox = box.querySelector('.mel-box');
+      const melImg = box.querySelector('.mel-img');
+      const melPlaceholder = box.querySelector('.mel-placeholder');
+      const melError = box.querySelector('.mel-error');
+      const button = box.querySelector('.mel-actions button');
+
+      if (!melSrc || !melBox || !melImg || !button) return;
+
+      if (!melBox.hidden) {
+        melBox.hidden = true;
+        melImg.removeAttribute('src');
+        melImg.style.display = 'none';
+        if (melPlaceholder) {
+          melPlaceholder.hidden = false;
+          melPlaceholder.textContent = '같은 샘플에서 가장 짧은 비디오 길이에 맞춰 Mel을 만듭니다.';
+        }
+        if (melError) melError.hidden = true;
+        button.textContent = 'Mel 보기';
+        return;
+      }
+
+      melBox.hidden = false;
+      if (melPlaceholder) {
+        melPlaceholder.hidden = false;
+        melPlaceholder.textContent = 'Mel spectrogram 생성 중...';
+      }
+      if (melError) melError.hidden = true;
+      melImg.style.display = 'none';
+
+      melImg.onload = () => {
+        melImg.style.display = 'block';
+        if (melPlaceholder) melPlaceholder.hidden = true;
+        if (melError) melError.hidden = true;
+      };
+
+      melImg.onerror = () => {
+        melImg.style.display = 'none';
+        if (melPlaceholder) {
+          melPlaceholder.hidden = true;
+        }
+        if (melError) {
+          melError.hidden = false;
+        }
+      };
+
+      melImg.src = melSrc;
+      button.textContent = 'Mel 숨기기';
+    }
+
+    function unloadAllVideos() {
+      document.querySelectorAll('.video-box').forEach((box) => {
+        const video = box.querySelector('video');
+        const placeholder = box.querySelector('.placeholder');
+        const buttons = box.querySelectorAll('.video-actions button');
+        if (video) {
+          video.pause();
+          video.removeAttribute('src');
+          video.load();
+          video.style.display = 'none';
+        }
+        if (placeholder) placeholder.style.display = 'flex';
+        if (buttons[0]) buttons[0].disabled = false;
+        if (buttons[1]) buttons[1].disabled = true;
+      });
+    }
+
+    function renderItems(items) {
+      const container = document.getElementById("itemContainer");
+      const count = document.getElementById("itemCount");
+
+      count.textContent = `${items.length} items`;
+
+      if (!items.length) {
+        container.innerHTML = '<div class="item-card">검색 결과가 없습니다.</div>';
+        return;
+      }
+
+      unloadAllVideos();
+      container.innerHTML = items.map((item, index) => buildItemCard(item, index)).join("");
+
+      document.querySelectorAll('.video-box .video-actions button:nth-child(2)').forEach((btn) => {
+        btn.disabled = true;
+      });
+    }
+
+    function showInitialEmptyState() {
+      const container = document.getElementById("itemContainer");
+      const count = document.getElementById("itemCount");
+      unloadAllVideos();
+      count.textContent = "검색어를 입력하면 결과가 표시됩니다.";
+      container.innerHTML = '<div class="item-card">처음에는 아무 항목도 표시하지 않습니다.<br>파일명, YouTube ID, label, prompt 중 하나를 검색해 주세요.</div>';
+    }
+
+    function applyFilter() {
+      const q = document.getElementById("searchInput").value.trim().toLowerCase();
+      if (!q) {
+        showInitialEmptyState();
+        return;
+      }
+
+      const filtered = allItems.filter(item => {
+        const haystack = [
+          item.name,
+          item.match_key,
+          item.clip_key,
+          item.youtube_id,
+          item.label,
+          item.target_prompt,
+          item.source_description,
+          item.what_changes,
+          item.what_preserved,
+          item.category,
+          item.sub_type,
+          item.audio_label,
+        ]
+          .filter(Boolean)
+          .join(" ")
+          .toLowerCase();
+
+        return haystack.includes(q);
+      });
+
+      renderItems(filtered);
+    }
+
+    async function loadItems() {
+      const container = document.getElementById("itemContainer");
+      container.innerHTML = '<div class="item-card">데이터를 불러오는 중...</div>';
+
+      try {
+        const res = await fetch("/api/items");
+        if (!res.ok) {
+          throw new Error(`HTTP ${res.status}`);
+        }
+        allItems = await res.json();
+        showInitialEmptyState();
+      } catch (err) {
+        container.innerHTML = `<div class="item-card">불러오기 실패: ${escapeHtml(err.message)}</div>`;
+      }
+    }
+
+    document.getElementById("searchInput").addEventListener("input", applyFilter);
+    loadItems();
+  </script>
+</body>
+</html>
